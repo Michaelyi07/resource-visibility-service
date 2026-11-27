@@ -65,5 +65,6 @@ def serialize_item(item, publisher) -> dict[str, Any]:
         "published_at": _iso(item.published_at),
         "can_connect": bool(publisher.accepts_connection),
     }
-    assert set(payload.keys()) == WHITELIST
+    if set(payload.keys()) != WHITELIST:
+        raise RuntimeError("serialized payload key set deviates from the whitelist")
     return payload

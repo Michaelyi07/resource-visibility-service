@@ -82,14 +82,17 @@ def test_no_n_plus_one_on_tags(session, org_ids):
         tag_item(session, item, tags[i])
     session.commit()
 
+    # cold identity map: query through a fresh session so nothing is cached
+    fresh = sa.orm.Session(session.get_bind(), expire_on_commit=False)
     capture = StatementCapture(session.get_bind())
     try:
         result = list_visible_items(
             make_member_ctx(org_ids), None, PageRequest(page=1, page_size=50),
-            session=session, now=T0,
+            session=fresh, now=T0,
         )
     finally:
         capture.detach(session.get_bind())
+        fresh.close()
 
     assert len(result["items"]) == 10
     assert all(len(row["tags"]) == 1 for row in result["items"])

@@ -80,11 +80,16 @@ def _visibility_predicate(member_ctx: MemberContext):
     all_members = ResourceItem.visibility == "all_members"
     if member_ctx.tier:
         # Quote-anchored LIKE over the JSON text: '"premium"' matches the
-        # exact array element and cannot match '"premium_plus"'.
+        # exact array element and cannot match '"premium_plus"'. Wildcard
+        # characters in the tier slug are escaped so a tier like "pre%"
+        # cannot widen the match (fail-closed).
+        escaped = (
+            member_ctx.tier.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        )
         levels = sa.and_(
             ResourceItem.visibility == "levels",
             sa.cast(ResourceItem.visible_levels, sa.String).like(
-                f'%"{member_ctx.tier}"%'
+                f'%"{escaped}"%', escape="\\"
             ),
         )
         return sa.or_(all_members, levels)

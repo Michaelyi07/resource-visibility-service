@@ -14,6 +14,7 @@ environment variables only; no third-party SDK that sends data abroad.
 
 | rule | enforcement |
 |---|---|
+| "已认证会员" semantics | `MemberContext.authenticated=True` means the member passed certification (S2-IAM sets it from the member's certification state; `Member.is_certified` is the stored flag). Unauthenticated or uncertified callers get no rows. |
 | only `published` or `connecting` and within validity window | `status IN ('published','connecting') AND valid_until > now` (strict `>`; expiring exactly at `now` = expired) |
 | `all_members` → visible to authenticated members | OR-branch on the visibility predicate |
 | `levels` → only when the member's current tier ∈ `visible_levels` | quote-anchored JSON-text match in SQL: `CAST(visible_levels AS VARCHAR) LIKE '%"tier"%'` (portable SQLite/PG; `"premium"` cannot match `"premium_plus"`) |
@@ -93,7 +94,7 @@ tests\test_sql_level_filtering.py ...                                    [ 38%]
 tests\test_visibility_matrix.py .............                            [ 80%]
 tests\test_whitelist_serializer.py ......                                [100%]
 
-============================= 31 passed in 2.90s ==============================
+============================= 31 passed in 2.22s ==============================
 ```
 
 Environment 2 — same machine, default SQLite backend:
@@ -107,7 +108,7 @@ tests\test_sql_level_filtering.py ...                                    [ 38%]
 tests\test_visibility_matrix.py .............                            [ 80%]
 tests\test_whitelist_serializer.py ......                                [100%]
 
-============================= 31 passed in 1.73s ==============================
+============================= 31 passed in 2.48s ==============================
 ```
 
 CI runs the same suite on Python 3.11 (ubuntu-latest) twice: once on SQLite
@@ -146,7 +147,9 @@ tests/                 conftest + 6 test modules (31 tests)
 
 - The platform-wide conventions (UUID pk, org_id/site_id, created_at/
   created_by/updated_at/deleted_at soft delete, env-only config, no
-  cross-border-data SDKs) are applied. This ticket has no amount fields;
-  pgvector/Redis are not required by this service's scope.
+  cross-border-data SDKs) are applied. Exemption: `item_tags` is a pure
+  association table (composite pk of two FKs) and carries no convention
+  columns. This ticket has no amount fields; pgvector/Redis are not required
+  by this service's scope.
 - Python 3.11+ / SQLAlchemy 2 / Alembic / PostgreSQL 16; SQLite is the
   zero-config dev/test backend.

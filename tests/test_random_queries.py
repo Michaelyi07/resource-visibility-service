@@ -45,6 +45,7 @@ def _random_world(session, org_ids, rng):
             status=status, visibility=vis,
             visible_levels=(("premium",) if vis == "levels" and rng.random() < 0.5 else ("standard", "premium")) if vis == "levels" else (),
             valid_until=valid_until,
+            staff_note=(f"staff-note-secret-{i}" if vis == "staff_only" else None),
         )
         name = rng.choice(TAGS)
         if rng.random() < 0.7 and name not in created_tag_names:
@@ -69,6 +70,7 @@ def test_200_random_queries_zero_staff_only(session, org_ids):
     ]
 
     occurrences = 0
+    secret_notes = 0
     returned_ids = set()
     for _ in range(QUERY_COUNT):
         ctx = rng.choice(principals)
@@ -81,7 +83,11 @@ def test_200_random_queries_zero_staff_only(session, org_ids):
         result = list_visible_items(ctx, filters, page, session=session, now=T0)
         raw = json.dumps(result, ensure_ascii=False)
         occurrences += raw.count("staff_only")
+        # staff_only rows carry unique secret staff notes: any leak of their
+        # fields would surface these markers in the payload
+        secret_notes += raw.count("staff-note-secret")
         returned_ids.update(uuid.UUID(row["id"]) for row in result["items"])
 
     assert occurrences == 0
+    assert secret_notes == 0
     assert not (returned_ids & staff_only_ids)
