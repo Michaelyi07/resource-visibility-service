@@ -94,7 +94,7 @@ tests\test_sql_level_filtering.py ...                                    [ 38%]
 tests\test_visibility_matrix.py .............                            [ 80%]
 tests\test_whitelist_serializer.py ......                                [100%]
 
-============================= 31 passed in 2.22s ==============================
+============================= 32 passed in 2.26s ==============================
 ```
 
 Environment 2 — same machine, default SQLite backend:
@@ -108,7 +108,7 @@ tests\test_sql_level_filtering.py ...                                    [ 38%]
 tests\test_visibility_matrix.py .............                            [ 80%]
 tests\test_whitelist_serializer.py ......                                [100%]
 
-============================= 31 passed in 2.48s ==============================
+============================= 32 passed in 2.61s ==============================
 ```
 
 CI runs the same suite on Python 3.11 (ubuntu-latest) twice: once on SQLite
@@ -139,7 +139,7 @@ and once against a real `postgres:16` service container (see
 ```
 resource_visibility/   models.py, contexts.py, serializer.py, service.py, config.py
 alembic/               env.py + versions/0001_initial_schema.py (5 tables)
-tests/                 conftest + 6 test modules (31 tests)
+tests/                 conftest + 6 test modules (32 tests)
 .github/workflows/     ci.yml (SQLite job + PostgreSQL 16 job)
 ```
 
