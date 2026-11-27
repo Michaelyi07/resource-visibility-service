@@ -20,6 +20,7 @@ excluded; visible_levels=[] never matches the quote-anchored LIKE.
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import datetime
 from typing import Any, Optional
@@ -75,14 +76,22 @@ def _normalize_page(page: Optional[PageRequest]) -> PageRequest:
     return PageRequest(page=p, page_size=s)
 
 
+_TIER_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_\-]*$")
+
+
 def _visibility_predicate(member_ctx: MemberContext):
     """SQL-level visibility predicate (fail-closed)."""
     all_members = ResourceItem.visibility == "all_members"
     if member_ctx.tier:
+        # Tier slugs are server-controlled; a slug outside the strict charset
+        # (quotes, wildcards, whitespace, ...) matches nothing (fail-closed).
+        if not _TIER_SLUG_RE.fullmatch(member_ctx.tier):
+            return sa.false()
         # Quote-anchored LIKE over the JSON text: '"premium"' matches the
         # exact array element and cannot match '"premium_plus"'. Wildcard
         # characters in the tier slug are escaped so a tier like "pre%"
-        # cannot widen the match (fail-closed).
+        # cannot widen the match (fail-closed). The pattern itself is a bound
+        # parameter; escaping only preserves literal wildcard semantics.
         escaped = (
             member_ctx.tier.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         )

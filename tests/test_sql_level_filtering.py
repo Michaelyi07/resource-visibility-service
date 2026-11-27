@@ -115,3 +115,19 @@ def test_levels_predicate_matches_tier_via_sql(session, org_ids):
         session=session, now=T0,
     )
     assert [row["title"] for row in result["items"]] == ["premium-only"]
+
+
+def test_hostile_tier_slug_matches_nothing(session, org_ids):
+    """A tier outside the strict slug charset (quotes/wildcards/spaces)
+    fails closed: no levels-scope item becomes visible."""
+    pub = make_publisher(session, org_ids)
+    make_item(session, org_ids, pub, title="premium-only",
+              visibility="levels", visible_levels=("premium",))
+    session.commit()
+
+    for hostile in ('pre%"x', "pre%", "pre_x ", "pre'q", "pre`q", "标准"):
+        result = list_visible_items(
+            make_member_ctx(org_ids, tier=hostile), None, None,
+            session=session, now=T0,
+        )
+        assert result["items"] == [], f"hostile tier leaked: {hostile!r}"
